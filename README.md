@@ -13,8 +13,6 @@ speaking an Indian language than filling in an English form.
 
 ## How it will work
 
-![Sketch of the planned main screen, with progress on the left and the conversation on the right](docs/main-screen.png)
-
 A customer says "I want to open a savings account". The assistant guides them through seven steps:
 
 1. Mobile number and OTP
@@ -55,7 +53,6 @@ The demo will use a mock OTP, a mock bank account and an invented customer.
 ```
 backend/    FastAPI server, with its own .env
 frontend/   React web page, with its own .env
-docs/       Screen sketch
 ```
 
 The two apps are separate. Each has its own dependencies and settings, and they talk only over HTTP.
