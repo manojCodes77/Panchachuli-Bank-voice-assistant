@@ -1,0 +1,8 @@
+# Secrets. Each app keeps its own .env, and only .env.example is shared.
+.env
+.env.*
+!.env.example
+
+.vscode/
+.idea/
+.DS_Store
