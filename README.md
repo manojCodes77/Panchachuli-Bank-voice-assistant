@@ -11,7 +11,7 @@ Built for the Sarvam Year-End Hackathon, December 2026. Panchachuli Bank is fict
 People who find bank forms hard: first-time customers, older people, and anyone more comfortable
 speaking an Indian language than filling in an English form.
 
-## How it will work
+## How it works
 
 A customer says "I want to open a savings account". The assistant guides them through seven steps:
 
@@ -23,18 +23,32 @@ A customer says "I want to open a savings account". The assistant guides them th
 6. Selfie check against the Aadhaar photo
 7. Account created
 
-The server will control the order, so the assistant cannot skip a check.
+The AI agent keeps track of the steps and chooses what to do next. The customer can ask other questions
+in between, or give details in another order. The server refuses to open the account until every check
+has passed.
 
 ## Status
 
 | Part | State |
 |---|---|
-| Web page that loads the seven steps from the server | Working |
-| Text conversation that completes the steps | Next |
-| Voice in and voice out | Planned |
-| Aadhaar, PAN and selfie checks | Planned |
+| Conversation that opens an account, in Hindi, English, Gujarati or a mix | Working |
+| Other questions, with live weather | Working |
+| Voice in, shown as text in the chat | Working |
+| Selfie camera and MySQL storage | Working |
+| Aadhaar, PAN and selfie checks with an invented sample customer | Working |
+| Aadhaar, PAN and selfie checks through Deepvue | Written, not yet tested with the real service |
+| SMS for the mobile OTP | Not connected, shown on screen |
+| Voice out | Not built |
 
-The demo will use a mock OTP, a mock bank account and an invented customer.
+The demo uses a mock OTP, a mock bank account and an invented customer. With the sample customer, the
+selfie is not really compared with a photo. The server never stores full Aadhaar or PAN numbers.
+
+## How Sarvam is used
+
+For each message, `sarvam-105b` decides whether to run a tool, such as checking a PAN. The server runs the
+tool, and `sarvam-105b-conversations` writes the reply. Sarvam's language identification chooses the
+language and script of the reply. Saaras turns speech into text and keeps mixed Hindi and English as
+spoken.
 
 ## Technology
 
@@ -42,11 +56,11 @@ The demo will use a mock OTP, a mock bank account and an invented customer.
 |---|---|---|
 | Web page | React, TypeScript, Vite, Tailwind CSS | In use |
 | Server | Python, FastAPI | In use |
-| Conversation | Sarvam `sarvam-105b` | Planned |
-| Speech to text | Sarvam `saaras:v4` | Planned |
+| Conversation | Sarvam `sarvam-105b` for actions, `sarvam-105b-conversations` for replies | In use |
+| Speech to text | Sarvam `saaras:v4` | In use |
 | Text to speech | Sarvam `bulbul:v4-flash` | Planned |
-| Database | MySQL 8 | Planned |
-| Identity checks | Deepvue, or an invented sample customer | Planned |
+| Database | MySQL 8 | In use |
+| Identity checks | Deepvue, or an invented sample customer | In use with the sample customer |
 
 ## Folders
 
@@ -59,7 +73,11 @@ The two apps are separate. Each has its own dependencies and settings, and they 
 
 ## Run it
 
-You need [uv](https://docs.astral.sh/uv/) and Node.js 22.12 or newer. These commands are for PowerShell.
+You need [uv](https://docs.astral.sh/uv/), Node.js 22.12 or newer, and MySQL 8.
+
+Put your Sarvam key, MySQL user and MySQL password in `backend/.env`. The server creates the database
+and table itself. The commands
+below are for PowerShell.
 
 Start the server, from the project folder:
 
@@ -81,6 +99,8 @@ npm run dev
 
 Open http://localhost:5173. Skip a `copy` command if that `.env` already exists, because it would
 replace your settings.
+
+Restart the server after changing `.env`. `backend/README.md` explains the server and its routes.
 
 Run the server tests from `backend` with `uv run pytest`.
 
