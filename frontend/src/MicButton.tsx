@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 interface Props {
-  busy: boolean
+  disabled: boolean
   onRecording: (audio: Blob) => void
   onBlocked: () => void
 }
@@ -9,7 +9,8 @@ interface Props {
 // Sarvam accepts at most 30 seconds in one request.
 const MAX_MILLISECONDS = 28_000
 
-export default function MicButton({ busy, onRecording, onBlocked }: Props) {
+/** Records speech for the message box. Nothing is sent to Asha from here. */
+export default function MicButton({ disabled, onRecording, onBlocked }: Props) {
   const recorder = useRef<MediaRecorder | null>(null)
   const [recording, setRecording] = useState(false)
 
@@ -41,13 +42,24 @@ export default function MicButton({ busy, onRecording, onBlocked }: Props) {
   return (
     <button
       type="button"
-      disabled={busy}
+      disabled={disabled}
       onClick={() => (recording ? recorder.current?.stop() : void start())}
-      className={`min-h-11 rounded-lg px-4 disabled:opacity-50 ${
-        recording ? 'bg-red-700 text-white' : 'border border-slate-400 bg-white'
+      aria-label={recording ? 'Stop recording' : 'Speak to write a message'}
+      title={recording ? 'Stop recording' : 'Speak to write a message'}
+      className={`flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-full px-3 disabled:opacity-50 ${
+        recording ? 'bg-buransh font-semibold text-white' : 'bg-mist hover:bg-[#c3d7d6]'
       }`}
     >
-      {recording ? 'Stop' : 'Speak'}
+      {recording ? (
+        <>
+          <span className="size-3 animate-pulse rounded-xs bg-white" /> Stop
+        </>
+      ) : (
+        <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <rect x="9" y="3" width="6" height="11" rx="3" />
+          <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+        </svg>
+      )}
     </button>
   )
 }

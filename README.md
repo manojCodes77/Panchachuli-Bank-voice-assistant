@@ -23,7 +23,7 @@ A customer says "I want to open a savings account". The assistant guides them th
 6. Selfie check against the Aadhaar photo
 7. Account created
 
-The AI agent keeps track of the steps and chooses what to do next. The customer can ask other questions
+The AI agent keeps track of the steps and chooses what to do next. The customer can ask banking questions
 in between, or give details in another order. The server refuses to open the account until every check
 has passed.
 
@@ -32,13 +32,16 @@ has passed.
 | Part | State |
 |---|---|
 | Conversation that opens an account, in Hindi, English, Gujarati or a mix | Working |
-| Other questions, with live weather | Working |
-| Voice in, shown as text in the chat | Working |
+| Banking questions, while refusing personal requests such as weather or calculations | Working |
+| Bank home page that leads to Asha | Working |
+| Mic that writes speech into the message bar, to correct before sending | Working |
+| Live conversation: Asha listens and answers aloud | Working |
+| Animation and account page after opening | Working, with an invented balance and payments |
 | Selfie camera and MySQL storage | Working |
 | Aadhaar, PAN and selfie checks with an invented sample customer | Working |
-| Aadhaar, PAN and selfie checks through Deepvue | Written, not yet tested with the real service |
+| Aadhaar and selfie checks through Deepvue | Working |
+| PAN check with name and birth date through Deepvue | Written, not yet tested with a real PAN |
 | SMS for the mobile OTP | Not connected, shown on screen |
-| Voice out | Not built |
 
 The demo uses a mock OTP, a mock bank account and an invented customer. With the sample customer, the
 selfie is not really compared with a photo. The server never stores full Aadhaar or PAN numbers.
@@ -48,7 +51,7 @@ selfie is not really compared with a photo. The server never stores full Aadhaar
 For each message, `sarvam-105b` decides whether to run a tool, such as checking a PAN. The server runs the
 tool, and `sarvam-105b-conversations` writes the reply. Sarvam's language identification chooses the
 language and script of the reply. Saaras turns speech into text and keeps mixed Hindi and English as
-spoken.
+spoken. In a live conversation, Bulbul speaks the reply.
 
 ## Technology
 
@@ -58,7 +61,7 @@ spoken.
 | Server | Python, FastAPI | In use |
 | Conversation | Sarvam `sarvam-105b` for actions, `sarvam-105b-conversations` for replies | In use |
 | Speech to text | Sarvam `saaras:v4` | In use |
-| Text to speech | Sarvam `bulbul:v4-flash` | Planned |
+| Text to speech | Sarvam `bulbul:v4-flash` | In use |
 | Database | MySQL 8 | In use |
 | Identity checks | Deepvue, or an invented sample customer | In use with the sample customer |
 

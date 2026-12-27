@@ -8,14 +8,18 @@ export interface ChatReply {
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
 
-async function post<T>(path: string, body: BodyInit, contentType?: string): Promise<T> {
+async function request(path: string, body: BodyInit, contentType?: string): Promise<Response> {
   const response = await fetch(`${API_URL}/api${path}`, {
     method: 'POST',
     headers: contentType ? { 'Content-Type': contentType } : undefined,
     body,
   })
   if (!response.ok) throw new Error(`Request failed with status ${response.status}`)
-  return response.json() as Promise<T>
+  return response
+}
+
+async function post<T>(path: string, body: BodyInit, contentType?: string): Promise<T> {
+  return (await request(path, body, contentType)).json() as Promise<T>
 }
 
 function form(name: string, file: Blob) {
@@ -32,3 +36,7 @@ export const sendSelfie = (chatId: string, photo: Blob) =>
 
 export const speechToText = async (audio: Blob) =>
   (await post<{ text: string }>('/speech-to-text', form('audio', audio))).text.trim()
+
+/** Asha's voice, as MP3. */
+export const textToSpeech = async (text: string) =>
+  (await request('/text-to-speech', JSON.stringify({ text }), 'application/json')).arrayBuffer()

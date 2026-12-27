@@ -7,6 +7,11 @@ from app.controllers import chat as controller
 from app.services import agent
 
 SELFIE = {"selfie": ("selfie.jpg", b"photo", "image/jpeg")}
+PAN = {
+    "pan_number": "AAAPS1234A",
+    "full_name": "Manoj Singh Rawat",
+    "date_of_birth": "01-01-1995",
+}
 DETAILS = {
     "aadhaar_details_confirmed": True,
     "email": "a@example.com",
@@ -77,24 +82,25 @@ def test_customer_opens_an_account_in_any_order(talk, client):
     otp = body["demo_otp"]
     assert otp not in json.dumps(requests)
     talk(("verify_mobile_otp", {"otp": otp}), "ok")
-    talk(("verify_pan", {"pan_number": "AAAPS1234A"}), "ok")
+    talk(("verify_pan", PAN), "ok")
     body, _ = talk(("save_details", DETAILS), ("open_account", {}), "Opened")
     assert all(body["progress"].values())
 
 
-def test_account_is_refused_when_pan_and_aadhaar_names_differ(talk, monkeypatch):
-    monkeypatch.setattr(agent.verification, "verify_pan", lambda _: "SOMEONE ELSE")
-    monkeypatch.setattr(
-        agent.Customer, "progress", lambda _: {"PAN": True, "Account opened": False}
-    )
-    talk(("verify_pan", {"pan_number": "AAAPS1234A"}), "ok")
-    _, requests = talk(("open_account", {}), "Sorry")
-    assert "do not match" in json.dumps(requests[-1]["messages"])
+def test_pan_is_checked_only_with_the_aadhaar_name_and_birth_date(talk):
+    _, requests = talk(("verify_pan", PAN), "Aadhaar first")
+    assert "Do Aadhaar first" in requests[-1]["messages"][-2]["content"]
+    talk(("send_aadhaar_otp", {"aadhaar_number": "234567890120", "consent": True}), "?")
+    talk(("verify_aadhaar_otp", {"otp": "123456"}), "PAN?")
+    body, requests = talk(("verify_pan", {**PAN, "full_name": "Someone Else"}), "Sorry")
+    assert "from Aadhaar" in requests[-1]["messages"][-2]["content"]
+    assert not body["progress"]["PAN"]
 
 
 def test_problems_are_given_to_the_agent_without_the_value(talk):
     _, requests = talk(("send_mobile_otp", {"mobile": "12345"}), "Please repeat it.")
     assert requests[-1]["messages"][-2]["content"] == "Problem: missing or not valid: mobile"
+
 
 def test_answer_uses_the_language_of_the_customer(talk):
     _, requests = talk("Haan ji", message="mujhe savings account open karna hai")
@@ -119,3 +125,10 @@ def test_browser_recording_is_transcribed(client, monkeypatch):
     monkeypatch.setattr(controller.speech, "transcribe", lambda audio, kind: f"{audio} {kind}")
     recording = {"audio": ("speech", b"abc", "audio/webm;codecs=opus")}
     assert client.post("/api/speech-to-text", files=recording).json()["text"] == "b'abc' audio/webm"
+
+
+def test_personal_requests_are_declined_and_forgotten(talk):
+    _, requests = talk(("decline", {}), "I can only help with banking")
+    assert "Do not give any part of the answer" in requests[-1]["messages"][-1]["content"]
+    _, requests = talk("Hello")
+    assert "I can only help with banking" not in json.dumps(requests[-1]["messages"])

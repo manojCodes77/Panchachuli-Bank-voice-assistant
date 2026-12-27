@@ -6,7 +6,7 @@
   "item": [
     {
       "name": "1. Talk to the agent",
-      "description": "Send from top to bottom. You only write messages; the agent decides what to verify. chat_id and the OTP are saved for you. You can change any message and ask anything in between. Uses a little Sarvam credit.",
+      "description": "Send from top to bottom. You only write messages; the agent decides what to verify. chat_id and the OTP are saved for you. You can change any message. Uses a little Sarvam credit.",
       "item": [
         {
           "name": "Start: open an account",
@@ -50,7 +50,7 @@
           }
         },
         {
-          "name": "Off-topic: temperature",
+          "name": "Personal question: Asha refuses",
           "event": [
             {
               "listen": "test",
@@ -59,7 +59,8 @@
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
-                  "pm.test(\"There is a reply\", () => pm.expect(body.reply).to.not.be.empty);"
+                  "pm.test(\"There is a reply\", () => pm.expect(body.reply).to.not.be.empty);",
+                  "pm.test(\"She did not calculate\", () => pm.expect(body.reply).to.not.include(\"540\"));"
                 ]
               }
             }
@@ -77,10 +78,10 @@
                 "chat"
               ]
             },
-            "description": "The agent uses the live weather tool, then returns to the account.",
+            "description": "Asha only helps with banking, so she should not answer this.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"message\": \"aaj Dehradun ka temperature kya hai?\",\n  \"chat_id\": \"{{chat_id}}\"\n}",
+              "raw": "{\n  \"message\": \"aaj Dehradun ka temperature kya hai? aur 45 x 12 kitna hota hai?\",\n  \"chat_id\": \"{{chat_id}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -501,6 +502,50 @@
               ]
             }
           }
+        },
+        {
+          "name": "Text to speech",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"The reply is audio\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"audio/mpeg\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/text-to-speech",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "text-to-speech"
+              ]
+            },
+            "description": "Asha's voice. Press play in the response to hear it.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"text\": \"नमस्ते! मैं Asha हूँ, Panchachuli Bank से।\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         }
       ]
     },
@@ -696,10 +741,10 @@
                 "verify"
               ]
             },
-            "description": "Returns the name on the PAN.",
+            "description": "The PAN must belong to this name and birth date (DD-MM-YYYY). Take both from the Aadhaar answer.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"pan_number\": \"AAAPS1234A\"\n}",
+              "raw": "{\n  \"pan_number\": \"AAAPS1234A\",\n  \"full_name\": \"Manoj Singh Rawat\",\n  \"date_of_birth\": \"01-01-1995\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

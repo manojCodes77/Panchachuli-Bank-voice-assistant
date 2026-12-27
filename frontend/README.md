@@ -1,32 +1,24 @@
-# React + TypeScript + Vite
+# Panchachuli Bank website
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React, TypeScript, Vite and Tailwind CSS. Start the backend first, then:
 
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```powershell
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Open http://localhost:5173. The browser allows the microphone and camera only on `localhost` or HTTPS.
+
+| File in `src/` | What it does |
+|---|---|
+| `App.tsx` | Switches between the home page, the chat (`#asha`) and the account (`#account`) |
+| `Home.tsx` | Home page: welcome, benefits, documents and steps |
+| `Celebration.tsx` | Animation when the account is opened |
+| `Dashboard.tsx` | The customer's account (`#account`). Balance and activity are invented, with no backend |
+| `payments.ts` | The invented payments |
+| `Mountains.tsx` | The picture of the five peaks |
+| `Chat.tsx` | The chat with Asha, the progress and the message box |
+| `LiveTalk.ts` | Live conversation: listens until the customer pauses, then speaks Asha's reply |
+| `MicButton.tsx` | Mic that writes speech into the message box, to correct before sending |
+| `SelfieCamera.tsx` | Takes the selfie |
+| `api.ts` | Calls to the backend |

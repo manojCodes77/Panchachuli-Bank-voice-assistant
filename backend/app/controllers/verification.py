@@ -33,8 +33,9 @@ def verify_aadhaar_otp(body: views.AadhaarOtp) -> views.AadhaarDetails:
 
 
 @router.post("/pan/verify")
-def verify_pan(body: views.Pan) -> views.PanVerified:
-    return views.PanVerified(name=verification.verify_pan(body.pan_number))
+def verify_pan(body: views.Pan) -> views.Verified:
+    verification.verify_pan(body.pan_number, body.full_name, body.date_of_birth)
+    return views.Verified()
 
 
 @router.post("/selfie/verify")

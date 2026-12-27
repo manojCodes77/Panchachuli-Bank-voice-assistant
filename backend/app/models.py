@@ -49,7 +49,6 @@ class Customer(Base):
     id_photo: Mapped[bytes | None] = mapped_column(LargeBinary(MAX_PHOTO_BYTES))
 
     pan_masked: Mapped[str | None] = mapped_column(String(10))
-    pan_name: Mapped[str | None] = mapped_column(String(200))
     details_confirmed: Mapped[bool] = mapped_column(default=False)
     email: Mapped[str | None] = mapped_column(String(254))
     occupation: Mapped[str | None] = mapped_column(String(100))

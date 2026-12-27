@@ -6,6 +6,7 @@ Problems are HTTPExceptions, and never repeat an Aadhaar or PAN number.
 import base64
 import secrets
 import time
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -64,10 +65,10 @@ def verify_aadhaar_otp(reference: str, otp: str) -> tuple[AadhaarDetails, bytes]
         if otp != SAMPLE_OTP:
             raise HTTPException(422, "The Aadhaar OTP is not correct")
         details = AadhaarDetails(
-            full_name="Manoj Sample",
+            full_name="Manoj Singh Rawat",
             date_of_birth="01-01-1995",
             gender="M",
-            address="1 Sample Road, Munsiari, Uttarakhand, 262554",
+            address="Kilkot, Ranikhet Range, Uttarakhand, 263645",
         )
         return details, b"sample-photo"
     data = ekyc("verify-otp", reference_id=reference, otp=otp)["data"]
@@ -81,16 +82,28 @@ def verify_aadhaar_otp(reference: str, otp: str) -> tuple[AadhaarDetails, bytes]
     return details, base64.b64decode(data["photo"])
 
 
-def verify_pan(pan_number: str) -> str:
-    """The name on a valid PAN."""
+def verify_pan(pan_number: str, full_name: str, date_of_birth: str) -> None:
+    """Refuse a PAN that is not valid or belongs to another name or birth date (DD-MM-YYYY)."""
+    try:
+        dob = datetime.strptime(date_of_birth, "%d-%m-%Y").strftime("%Y-%m-%d")
+    except ValueError:
+        raise HTTPException(422, "The birth date is not a real date") from None
     if is_sample():
-        return "MANOJ SAMPLE"
-    data = deepvue(
-        "GET", "/v1/verification/panbasic", headers=sign_in(), params={"pan_number": pan_number}
-    )["data"]
+        return
+    body = {
+        "pan_number": pan_number,
+        "name": full_name,
+        "dob": dob,
+        "consent": "Y",
+        "purpose": "account opening",
+    }
+    data = deepvue("POST", "/v1/verification/pan-name-dob", headers=sign_in(), json=body)["data"]
     if data["status"] != "VALID":
         raise HTTPException(422, "This PAN is not valid")
-    return data["full_name"]
+    if not data["name_match"]:
+        raise HTTPException(422, "The name on this PAN is different")
+    if not data["dob_match"]:
+        raise HTTPException(422, "The birth date on this PAN is different")
 
 
 def verify_selfie(selfie: bytes, id_photo: bytes) -> None:
@@ -141,7 +154,7 @@ def ekyc(action: str, **params: str) -> Answer:
     return deepvue(
         "POST",
         f"/v2/ekyc/aadhaar/{action}",
-        headers={"client-id": settings.deepvue_client_id},
+        headers={"client-id": settings.deepvue_client_id, "X-Deepvue-Origin": "acme-web"},
         params={**params, "consent": "Y", "purpose": "account opening"},
     )
 

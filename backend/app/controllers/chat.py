@@ -2,7 +2,7 @@
 
 import logging
 
-from fastapi import APIRouter, HTTPException, UploadFile
+from fastapi import APIRouter, HTTPException, Response, UploadFile
 from sqlalchemy.orm import Session as DbSession
 
 from .. import views
@@ -51,6 +51,15 @@ def speech_to_text(audio: UploadFile) -> views.Transcript:
     content_type = (audio.content_type or "audio/wav").split(";")[0]
     try:
         return views.Transcript(text=speech.transcribe(audio.file.read(), content_type))
+    except Exception as error:
+        raise unavailable(error) from None
+
+
+@router.post("/text-to-speech")
+def text_to_speech(body: views.SpokenText) -> Response:
+    """Asha's voice for the live conversation."""
+    try:
+        return Response(speech.speak(body.text), media_type="audio/mpeg")
     except Exception as error:
         raise unavailable(error) from None
 

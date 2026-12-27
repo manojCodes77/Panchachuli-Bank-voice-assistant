@@ -42,7 +42,7 @@ export default function SelfieCamera({ busy, onPhoto }: Props) {
 
   if (state === 'blocked') {
     return (
-      <p className="text-center text-red-800">
+      <p className="text-center text-[#8a1428]">
         The camera is not available. Allow it in your browser settings, then reload the page.
       </p>
     )
@@ -56,13 +56,13 @@ export default function SelfieCamera({ busy, onPhoto }: Props) {
         playsInline
         muted
         onPlaying={() => setState('ready')}
-        className="aspect-4/3 w-60 max-w-[55vw] rounded-xl bg-slate-800 object-cover"
+        className="aspect-4/3 w-60 max-w-[55vw] rounded-xl bg-pine object-cover"
       />
       <button
         type="button"
         onClick={takePhoto}
         disabled={busy || state !== 'ready'}
-        className="min-h-11 rounded-lg bg-teal-900 px-4 text-white disabled:opacity-50"
+        className="min-h-11 rounded-full bg-buransh px-5 font-semibold text-white disabled:opacity-50"
       >
         {busy ? 'Checking' : 'Take selfie'}
       </button>

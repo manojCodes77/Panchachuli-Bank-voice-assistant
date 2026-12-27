@@ -36,6 +36,10 @@ class Pan(BaseModel):
     pan_number: Annotated[
         str, StringConstraints(to_upper=True, pattern=r"^[A-Za-z]{5}[0-9]{4}[A-Za-z]$")
     ]
+    full_name: str = Field(min_length=2, max_length=150, description="Exactly as on the Aadhaar")
+    date_of_birth: str = Field(
+        pattern=r"^[0-9]{2}-[0-9]{2}-[0-9]{4}$", description="DD-MM-YYYY, exactly as on the Aadhaar"
+    )
 
 
 class OtpSent(BaseModel):
@@ -45,10 +49,6 @@ class OtpSent(BaseModel):
 
 class Verified(BaseModel):
     verified: Literal[True] = True
-
-
-class PanVerified(Verified):
-    name: str
 
 
 class ChatMessage(BaseModel):
@@ -66,3 +66,7 @@ class ChatReply(BaseModel):
 
 class Transcript(BaseModel):
     text: str
+
+
+class SpokenText(BaseModel):
+    text: str = Field(min_length=1, max_length=2500)
