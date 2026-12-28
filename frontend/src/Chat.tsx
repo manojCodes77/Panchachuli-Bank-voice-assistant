@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { sendMessage, sendSelfie, speechToText, type ChatReply } from './api'
 import Celebration from './Celebration'
+import DemoNote from './DemoNote'
 import { LiveTalk, type TalkState } from './LiveTalk'
 import Logo from './Logo'
 import MicButton from './MicButton'
@@ -199,6 +200,7 @@ export default function Chat({ visible, startTalking, hasAccount, onOpened }: Pr
             <a href="#" className="py-2 whitespace-nowrap hover:underline max-sm:last:not-first:hidden">Home</a>
           </nav>
         </header>
+        <DemoNote />
 
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">
           <aside aria-label="Account opening steps" className="shrink-0 bg-mist px-5 py-3 md:w-72 md:px-8 md:py-8">

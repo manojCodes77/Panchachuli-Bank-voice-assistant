@@ -1,0 +1,6 @@
+# Send only what the image needs. This also keeps .env out of it.
+*
+!pyproject.toml
+!uv.lock
+!app
+**/__pycache__

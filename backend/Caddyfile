@@ -1,0 +1,7 @@
+{$DOMAIN} {
+	# A selfie can be at most 5 MB.
+	request_body {
+		max_size 6MB
+	}
+	reverse_proxy backend:8000
+}

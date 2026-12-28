@@ -1,0 +1,21 @@
+# Runs the server on EC2: docker compose up -d --build
+# Every setting comes from the .env file in this folder.
+services:
+  backend:
+    build: .
+    env_file: .env
+    restart: unless-stopped
+
+  # Receives https requests, and gets and renews the certificate by itself.
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?Put DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+
+volumes:
+  caddy_data:

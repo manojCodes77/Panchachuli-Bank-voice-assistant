@@ -1,3 +1,4 @@
+import DemoNote from './DemoNote'
 import Logo from './Logo'
 import Mountains from './Mountains'
 
@@ -35,6 +36,7 @@ const band = 'px-5 py-16 md:px-10 md:py-24 xl:px-[max(2.5rem,calc((100vw-76rem)/
 export default function Home({ hasAccount, onOpen }: Props) {
   return (
     <>
+      <DemoNote />
       <div className="relative isolate flex min-h-[44rem] flex-col overflow-hidden bg-linear-to-b from-[#b9dbe0] to-[#fbe0cf] to-60% md:min-h-[min(54rem,100dvh)]">
         <Mountains className="absolute inset-x-0 -bottom-px -z-10 aspect-[9/5] min-h-[46%] w-full xl:aspect-auto xl:h-full" />
         <header className="flex items-center justify-between gap-4 px-5 py-4 md:px-10 xl:px-[max(2.5rem,calc((100vw-76rem)/2))]">
@@ -140,7 +142,7 @@ export default function Home({ hasAccount, onOpen }: Props) {
         <p className="max-w-[75ch]">
           Panchachuli Bank is a fictional bank, made for the Sarvam Year-End Hackathon. The benefits
           are invented and no real account is opened. Asha listens, thinks and speaks with Sarvam AI.
-          Identity checks use Deepvue.
+          Identity checks use an invented customer.
         </p>
       </footer>
     </>
