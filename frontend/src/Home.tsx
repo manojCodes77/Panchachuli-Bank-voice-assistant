@@ -1,8 +1,10 @@
 import DemoNote from './DemoNote'
+import { LANGUAGES } from './languages'
 import Logo from './Logo'
 import Mountains from './Mountains'
 
 interface Props {
+  demo: boolean
   hasAccount: boolean
   onOpen: (how: 'talk' | 'type') => void
 }
@@ -33,11 +35,11 @@ const primary =
   'min-h-12 rounded-full bg-buransh px-6 text-lg font-semibold text-white transition-colors hover:bg-[#9d1b32]'
 const band = 'px-5 py-16 md:px-10 md:py-24 xl:px-[max(2.5rem,calc((100vw-76rem)/2))]'
 
-export default function Home({ hasAccount, onOpen }: Props) {
+export default function Home({ demo, hasAccount, onOpen }: Props) {
   return (
     <>
-      <DemoNote />
-      <div className="relative isolate flex min-h-[44rem] flex-col overflow-hidden bg-linear-to-b from-[#b9dbe0] to-[#fbe0cf] to-60% md:min-h-[min(54rem,100dvh)]">
+      {demo && <DemoNote />}
+      <div className="relative isolate flex min-h-[54rem] flex-col overflow-hidden bg-linear-to-b from-[#b9dbe0] to-[#fbe0cf] to-60% md:min-h-[min(54rem,100dvh)]">
         <Mountains className="absolute inset-x-0 -bottom-px -z-10 aspect-[9/5] min-h-[46%] w-full xl:aspect-auto xl:h-full" />
         <header className="flex items-center justify-between gap-4 px-5 py-4 md:px-10 xl:px-[max(2.5rem,calc((100vw-76rem)/2))]">
           <Logo />
@@ -60,13 +62,13 @@ export default function Home({ hasAccount, onOpen }: Props) {
           </nav>
         </header>
         <div className="px-5 pt-8 md:px-10 md:pt-14 xl:px-[max(2.5rem,calc((100vw-76rem)/2))]">
-          <p className="text-lg">नमस्ते · નમસ્તે · Welcome to Panchachuli Bank</p>
+          <p className="text-lg">नमस्ते · வணக்கம் · Welcome to Panchachuli Bank</p>
           <h1 className="mt-2 max-w-[13ch] text-[2.6rem] md:text-6xl">
             Open a savings account by talking
           </h1>
           <p className="mt-4 max-w-[46ch] text-lg">
-            Asha, our bank assistant, does it with you in Hindi, English or Gujarati. Keep your
-            Aadhaar and PAN numbers ready.
+            Asha, our bank assistant, does it with you in 11 languages. Keep your Aadhaar and PAN
+            numbers ready.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             <button onClick={() => onOpen('talk')} className={primary}>
@@ -79,6 +81,11 @@ export default function Home({ hasAccount, onOpen }: Props) {
               Type instead
             </button>
           </div>
+          <ul aria-label="Languages Asha speaks" className="mt-6 flex max-w-[24rem] flex-wrap gap-x-4 gap-y-1">
+            {LANGUAGES.map(({ code, name }) => (
+              <li key={code} lang={code}>{name}</li>
+            ))}
+          </ul>
         </div>
       </div>
 
@@ -142,7 +149,7 @@ export default function Home({ hasAccount, onOpen }: Props) {
         <p className="max-w-[75ch]">
           Panchachuli Bank is a fictional bank, made for the Sarvam Year-End Hackathon. The benefits
           are invented and no real account is opened. Asha listens, thinks and speaks with Sarvam AI.
-          Identity checks use an invented customer.
+          {demo && ' Identity checks use an invented customer.'}
         </p>
       </footer>
     </>

@@ -1,4 +1,4 @@
-/** Shown on the home page and in the chat, before anyone types an ID number. */
+/** Only for IDENTITY_MODE=sample on the server. Shown on the home page and in the chat, before anyone types an ID number. */
 export default function DemoNote() {
   return (
     <p className="bg-[#fff3c9] px-5 py-2 text-center text-[15px] text-pine">

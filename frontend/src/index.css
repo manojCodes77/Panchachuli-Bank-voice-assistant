@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Mukta", "Mukta Vaani", "Nirmala UI", system-ui, sans-serif;
+  --font-sans: "Mukta", "Mukta Vaani", "Mukta Mahee", "Mukta Malar", "Nirmala UI", system-ui, sans-serif;
   --font-title: "Eczar", "Nirmala UI", Georgia, serif;
   --color-pine: #0d3b45;
   --color-snow: #f3f7f6;

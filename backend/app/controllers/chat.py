@@ -39,9 +39,11 @@ def selfie(chat_id: str, selfie: UploadFile) -> views.ChatReply:
             verification.verify_selfie(photo, customer.id_photo)
             customer.selfie_verified = True
             db.commit()
+            agent.note_outage(customer, "selfie")
             event = "(I took the selfie. It matched the Aadhaar photo.)"
         except HTTPException as error:
             event = f"(I took the selfie. Problem: {error.detail})"
+            agent.note_outage(customer, "selfie", error)
         return answer(db, customer, event, typed=False)
 
 

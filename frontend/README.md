@@ -15,6 +15,7 @@ Open http://localhost:5173. The browser allows the microphone and camera only on
 | `Home.tsx` | Home page: welcome, benefits, documents and steps |
 | `Celebration.tsx` | Animation when the account is opened |
 | `Dashboard.tsx` | The customer's account (`#account`). Balance and activity are invented, with no backend |
+| `languages.ts` | The 11 languages, and the first message for each |
 | `payments.ts` | The invented payments |
 | `Mountains.tsx` | The picture of the five peaks |
 | `Chat.tsx` | The chat with Asha, the progress and the message box |

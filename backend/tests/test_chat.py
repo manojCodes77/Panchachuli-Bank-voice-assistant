@@ -2,9 +2,10 @@ import json
 from types import SimpleNamespace
 
 import pytest
+from fastapi import HTTPException
 
 from app.controllers import chat as controller
-from app.services import agent
+from app.services import agent, speech
 
 SELFIE = {"selfie": ("selfie.jpg", b"photo", "image/jpeg")}
 PAN = {
@@ -97,16 +98,57 @@ def test_pan_is_checked_only_with_the_aadhaar_name_and_birth_date(talk):
     assert not body["progress"]["PAN"]
 
 
+def test_customer_is_asked_to_try_later_when_every_check_is_down(talk, monkeypatch):
+    def refuse(*_):
+        raise HTTPException(502, "The identity service is not available right now")
+
+    aadhaar = ("send_aadhaar_otp", {"aadhaar_number": "234567890120", "consent": True})
+    talk(aadhaar, "OTP?")
+    talk(("verify_aadhaar_otp", {"otp": "123456"}), "PAN?")
+    monkeypatch.setattr(agent.verification, "send_aadhaar_otp", refuse)
+    monkeypatch.setattr(agent.verification, "verify_selfie", refuse)
+    # The PAN check is in the script, but it must not run after the refusal.
+    _, requests = talk(aadhaar, "Later", ("verify_pan", PAN))
+    assert agent.TRY_LATER in requests[-1]["messages"][-1]["content"]
+    assert len(requests) == 2
+    # Another value does not end the outage. Only the same check does.
+    _, requests = talk(("save_details", {"email": "a@example.com"}), "Later")
+    assert agent.TRY_LATER in requests[-1]["messages"][-1]["content"]
+    monkeypatch.setattr(agent.verification, "send_aadhaar_otp", lambda _: "sample")
+    _, requests = talk(aadhaar, "OTP?")
+    assert agent.NEXT_STEP in requests[-1]["messages"][-1]["content"]
+    _, requests = talk("Later", path="/api/chat/ID/selfie", files=SELFIE)
+    assert agent.TRY_LATER in requests[-1]["messages"][-1]["content"]
+
+
+def test_a_wrong_otp_can_be_corrected_at_once(talk):
+    talk(("send_aadhaar_otp", {"aadhaar_number": "234567890120", "consent": True}), "OTP?")
+    _, requests = talk(("verify_aadhaar_otp", {"otp": "111111"}), "Again?")
+    assert agent.NEXT_STEP in requests[-1]["messages"][-1]["content"]
+
+
 def test_problems_are_given_to_the_agent_without_the_value(talk):
     _, requests = talk(("send_mobile_otp", {"mobile": "12345"}), "Please repeat it.")
     assert requests[-1]["messages"][-2]["content"] == "Problem: missing or not valid: mobile"
 
 
 def test_answer_uses_the_language_of_the_customer(talk):
+    hinglish = agent.describe_language("hi-IN", "Latn")
     _, requests = talk("Haan ji", message="mujhe savings account open karna hai")
-    assert agent.HINGLISH in requests[-1]["messages"][-1]["content"]
+    assert hinglish in requests[-1]["messages"][-1]["content"]
     _, requests = talk("Haan ji", message="123456")
-    assert agent.HINGLISH in requests[-1]["messages"][-1]["content"]
+    assert hinglish in requests[-1]["messages"][-1]["content"]
+
+
+def test_a_short_first_message_in_an_indian_script_sets_the_language(talk):
+    talk("ok", message="வணக்கம்")
+    assert list(agent.languages.values())[-1] == agent.describe_language("hi-IN", "Latn")
+
+
+@pytest.mark.parametrize("code", agent.LANGUAGES)
+def test_every_language_has_a_voice(code):
+    voices = [*speech.VOICES.values(), speech.ENGLISH]
+    assert code in [language for language, _ in voices]
 
 
 def test_sarvam_failure_is_502(client, monkeypatch):

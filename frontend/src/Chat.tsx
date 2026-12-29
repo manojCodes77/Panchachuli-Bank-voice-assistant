@@ -2,12 +2,14 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { sendMessage, sendSelfie, speechToText, type ChatReply } from './api'
 import Celebration from './Celebration'
 import DemoNote from './DemoNote'
+import { LANGUAGES } from './languages'
 import { LiveTalk, type TalkState } from './LiveTalk'
 import Logo from './Logo'
 import MicButton from './MicButton'
 import SelfieCamera from './SelfieCamera'
 
 interface Props {
+  demo: boolean
   visible: boolean
   startTalking: boolean
   hasAccount: boolean
@@ -21,13 +23,7 @@ interface Message {
 
 const GREETING =
   "नमस्ते! I'm Asha from Panchachuli Bank. I can open your savings account right here. " +
-  'Talk to me in Hindi, English or Gujarati, whichever you like. Shall we start?'
-const SUGGESTIONS = [
-  'I want to open a savings account',
-  'मुझे savings account खोलना है',
-  'મારે savings account ખોલવું છે',
-  'Which documents do I need?',
-]
+  'Talk to me in English, Hindi or nine more Indian languages, whichever you like. Shall we start?'
 // Shown until the first reply brings the real progress. The names come from the server.
 const STEPS = ['Mobile number', 'Account type', 'Aadhaar', 'PAN', 'Personal details', 'Selfie', 'Account opened']
 
@@ -43,7 +39,7 @@ const TALK_TEXT: Record<TalkState, string> = {
   speaking: 'Asha is speaking',
 }
 
-export default function Chat({ visible, startTalking, hasAccount, onOpened }: Props) {
+export default function Chat({ demo, visible, startTalking, hasAccount, onOpened }: Props) {
   const [messages, setMessages] = useState<Message[]>([{ from: 'assistant', text: GREETING }])
   const [progress, setProgress] = useState<Record<string, boolean>>(
     Object.fromEntries(STEPS.map((step) => [step, false])),
@@ -200,7 +196,7 @@ export default function Chat({ visible, startTalking, hasAccount, onOpened }: Pr
             <a href="#" className="py-2 whitespace-nowrap hover:underline max-sm:last:not-first:hidden">Home</a>
           </nav>
         </header>
-        <DemoNote />
+        {demo && <DemoNote />}
 
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">
           <aside aria-label="Account opening steps" className="shrink-0 bg-mist px-5 py-3 md:w-72 md:px-8 md:py-8">
@@ -247,17 +243,21 @@ export default function Chat({ visible, startTalking, hasAccount, onOpened }: Pr
                 </p>
               ))}
               {messages.length === 1 && talk === 'off' && (
-                <div className="flex flex-wrap gap-2">
-                  {SUGGESTIONS.map((text) => (
-                    <button
-                      key={text}
-                      disabled={busy}
-                      onClick={() => void send(text)}
-                      className="min-h-11 rounded-full border border-pine/40 px-4 hover:bg-white"
-                    >
-                      {text}
-                    </button>
-                  ))}
+                <div>
+                  <p>Choose a language to start, or just write in it.</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {LANGUAGES.map(({ code, name, ask: text }) => (
+                      <button
+                        key={code}
+                        lang={code}
+                        disabled={busy}
+                        onClick={() => void send(text)}
+                        className="min-h-11 rounded-full border border-pine/40 px-4 hover:bg-white"
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
               {busy && (
@@ -267,7 +267,7 @@ export default function Chat({ visible, startTalking, hasAccount, onOpened }: Pr
               )}
               {otp && (
                 <p className="self-center rounded-2xl bg-mist px-4 py-2.5 text-center">
-                  Demo only, no SMS is sent. Your OTP is <strong>{otp}</strong>
+                  No SMS is sent. Your OTP is <strong>{otp}</strong>
                 </p>
               )}
               {problem && (

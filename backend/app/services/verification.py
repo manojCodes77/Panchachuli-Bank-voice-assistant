@@ -4,6 +4,7 @@ Problems are HTTPExceptions, and never repeat an Aadhaar or PAN number.
 """
 
 import base64
+import logging
 import secrets
 import time
 from datetime import datetime
@@ -14,6 +15,8 @@ from fastapi import HTTPException
 
 from ..config import settings
 from ..views import AadhaarDetails
+
+logger = logging.getLogger(__name__)
 
 SAMPLE_OTP = "123456"
 OTP_SECONDS = 300
@@ -146,6 +149,9 @@ def deepvue(method: str, path: str, headers: dict[str, str], **options: Any) -> 
     if response.status_code in (400, 409, 422):
         raise HTTPException(422, "The identity service did not accept these details")
     if response.is_error or not isinstance(answer, Answer):
+        # The customer does not see the reason, such as IP_NOT_ALLOWLISTED, so it is logged here.
+        reason = answer.get("sub_code") if isinstance(answer, Answer) else None
+        logger.error("Deepvue refused: %s (HTTP status %s)", reason, response.status_code)
         raise HTTPException(502, "The identity service is not available right now")
     return answer
 
@@ -167,5 +173,5 @@ def sign_in() -> dict[str, str]:
     try:
         token = deepvue("POST", "/v1/authorize", headers={}, files=keys)["access_token"]
     except HTTPException:
-        raise HTTPException(502, "The identity service refused our keys") from None
+        raise HTTPException(502, "The identity service is not available right now") from None
     return {"Authorization": f"Bearer {token}"}

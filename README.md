@@ -1,8 +1,9 @@
 # Panchachuli Bank voice assistant
 
 A voice and chat assistant that helps people open a savings account in their own language. It
-explains what is needed, then carries out the steps with the customer. The first languages are
-Hindi, English and Gujarati.
+explains what is needed, then carries out the steps with the customer. It works in 11
+languages: Hindi, English, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi and
+Odia.
 
 Built for the Sarvam Year-End Hackathon, December 2026. Panchachuli Bank is fictional.
 
@@ -31,7 +32,7 @@ has passed.
 
 | Part | State |
 |---|---|
-| Conversation that opens an account, in Hindi, English, Gujarati or a mix | Working |
+| Conversation that opens an account, in 11 languages, also mixed with English | Working |
 | Banking questions, while refusing personal requests such as weather or calculations | Working |
 | Bank home page that leads to Asha | Working |
 | Mic that writes speech into the message bar, to correct before sending | Working |
@@ -106,6 +107,29 @@ replace your settings.
 Restart the server after changing `.env`. `backend/README.md` explains the server and its routes.
 
 Run the server tests from `backend` with `uv run pytest`.
+
+## Real Aadhaar and PAN checks need your own Deepvue credentials
+
+The live site and the default settings use demo data only. No real Aadhaar or PAN is looked up, and no
+Deepvue key comes with this project.
+
+To check real Aadhaar and PAN details, run your own copy with your own [Deepvue](https://deepvue.tech)
+account, and set these in `backend/.env`:
+
+```
+IDENTITY_MODE=deepvue
+DEEPVUE_CLIENT_ID=your own client ID
+DEEPVUE_CLIENT_SECRET=your own client secret
+DEEPVUE_BASE_URL=https://production.deepvue.tech
+```
+
+Deepvue also answers only servers it knows, so allow your server's public IP address in your Deepvue
+account ([guide](https://docs.deepvue.ai/ip-whitelisting)). Until then Asha asks customers to try again
+later, and the server log shows `IP_NOT_ALLOWLISTED`.
+
+Then restart the server. The "Demo only" note disappears from the website. These checks
+look up real people and use credits from your Deepvue account, so check only your own details, or those
+of someone who has agreed.
 
 ## Keys and personal data
 

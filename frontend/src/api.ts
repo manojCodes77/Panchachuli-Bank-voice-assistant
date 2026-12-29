@@ -28,6 +28,12 @@ function form(name: string, file: Blob) {
   return data
 }
 
+/** True if the server works with an invented customer, so that nobody should enter real details. */
+export const isDemo = async () => {
+  const health = (await (await fetch(`${API_URL}/api/health`)).json()) as { identity_mode: string }
+  return health.identity_mode === 'sample'
+}
+
 export const sendMessage = (message: string, chatId: string | null) =>
   post<ChatReply>('/chat', JSON.stringify({ message, chat_id: chatId }), 'application/json')
 

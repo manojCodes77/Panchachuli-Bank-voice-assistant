@@ -25,24 +25,29 @@ MAX_HISTORY = 6  # customer messages, with everything that followed each one
 ACTING_MODEL = "sarvam-105b"
 INDIA = timezone(timedelta(hours=5, minutes=30))
 
-# (language, script) from Sarvam -> what the answer should be written in
+# The languages Asha answers in, by the code that Sarvam uses
 LANGUAGES = {
-    ("hi-IN", "Deva"): "Hindi. Keep the English words the customer mixes in, such as account",
-    ("gu-IN", "Gujr"): "Gujarati. Keep the English words the customer mixes in",
-    (
-        "gu-IN",
-        "Latn",
-    ): "Hindi or Gujarati, whichever the latest message is in, written in English letters",
-    ("en-IN", "Latn"): "English",
+    "en-IN": "English",
+    "hi-IN": "Hindi",
+    "bn-IN": "Bengali",
+    "gu-IN": "Gujarati",
+    "kn-IN": "Kannada",
+    "ml-IN": "Malayalam",
+    "mr-IN": "Marathi",
+    "od-IN": "Odia",
+    "pa-IN": "Punjabi",
+    "ta-IN": "Tamil",
+    "te-IN": "Telugu",
 }
-HINGLISH = "a natural mix of Hindi and English, written in English letters"
 
 # chat_id -> recent messages, and the language to answer in. Not stored in MySQL, because they can hold ID numbers.
 conversations: dict[str, list[dict[str, Any]]] = {}
 languages: dict[str, str] = {}
+# chat_id -> the check that failed because the identity service was down, until that check works again.
+outages: dict[str, str] = {}
 
 EMPLOYEE = """You are Asha, the friendly AI assistant of Panchachuli Bank, a fictional bank, in a chat.
-Only if asked, say that you are an AI, not a human. In Hindi and Gujarati, speak of yourself as a woman.
+Only if asked, say that you are an AI, not a human. In every language, speak of yourself as a woman.
 Your main work is to open savings accounts. That is the only account type.
 
 You keep track of what is done and what comes next. The usual order is mobile number, account type,
@@ -84,17 +89,16 @@ NEEDS = {
 ACT = """Decide now if a tool must run for the customer's latest message.
 - If the customer has given every value a tool needs, call it. Do not ask again.
 - If a value is missing, incomplete or only guessed, call no_tool.
-- Turn spoken numbers into digits and remove spaces.
+- Turn spoken numbers, and digits of any script, into the digits 0 to 9, and remove spaces.
 - A message can need two tools, such as decline for a calculation and send_mobile_otp for a number.
 - If the tool you need has already run for this message, call no_tool."""
 
 ANSWER = """Now answer the customer.
 - Reply only in {language}.
-- At most three short sentences, without lists or formatting. Write numbers in digits.
+- At most three short sentences, without lists or formatting. Write numbers with the digits 0 to 9.
 - {first}
 - Do not repeat answers to earlier questions, and do not mention earlier requests that you declined.
-- Then, if the account is not open yet, ask for the first thing that is still needed. Do not mention
-  later steps.
+- {next}
 - Say that something was sent, checked, saved or opened only if a tool result or the saved facts say
   so. If no OTP is waiting, do not ask for one.
 - Never repeat an Aadhaar or PAN number, because the reply can be spoken aloud.
@@ -107,6 +111,18 @@ ANSWER_FIRST = (
 DECLINE_FIRST = (
     "Their latest message asks for something outside the bank. Say in one short, polite sentence that "
     "you can only help with banking. Do not give any part of the answer."
+)
+NEXT_STEP = (
+    "Then, if the account is not open yet, ask for the first thing that is still needed. "
+    "Do not mention later steps."
+)
+# Every check needs the same service, so asking for the next value would be pointless.
+TRY_LATER = (
+    "The bank's checking service did not work at the last try, so no Aadhaar, PAN or selfie check is "
+    "possible now and the account cannot move forward. Say sorry, say that their details are not the "
+    "problem, and ask them to come back to this chat after some time and say 'try again'. Do not say "
+    "that a value they gave now was saved. Do not ask for any other number, detail or step. Only if "
+    "they want to try again and you do not have the value, ask for that value."
 )
 NOTHING_RAN = "\n- No tool ran for this message, so nothing new was sent, checked, saved or opened."
 
@@ -298,10 +314,14 @@ def reply(customer: Customer, message: str, typed: bool = True) -> tuple[str, Tu
         result = run_tool(turn, call.function.name, call.function.arguments)
         messages.append({"role": "assistant", "tool_calls": [call.model_dump()]})
         messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
+        if outages.get(customer.chat_id) == call.function.name:
+            break
 
     language = detect_language(customer.chat_id, message if typed else "")
     first = DECLINE_FIRST if "decline" in turn.tools_run else ANSWER_FIRST
-    task = ANSWER.format(language=language, first=first) + ("" if turn.tools_run else NOTHING_RAN)
+    next_step = TRY_LATER if customer.chat_id in outages else NEXT_STEP
+    task = ANSWER.format(language=language, first=first, next=next_step)
+    task += "" if turn.tools_run else NOTHING_RAN
     answer = ask_sarvam(customer, messages, task)
     text = (answer.content or "").strip()
     if not text:
@@ -316,12 +336,31 @@ def reply(customer: Customer, message: str, typed: bool = True) -> tuple[str, Tu
 
 
 def detect_language(chat_id: str, message: str) -> str:
-    """The language to answer in. A number, code or single word does not change it."""
-    if sum(any(letter.isalpha() for letter in word) for word in message.split()) >= 3:
+    """The language to answer in. A number, a code or very few words do not change it."""
+    words = sum(any(letter.isalpha() for letter in word) for word in message.split())
+    # Two words are often a full sentence in Tamil or Telugu, but not in English letters.
+    enough = 3 if message.isascii() else 2 if chat_id in languages else 1
+    if words >= enough:
         found = sarvam().text.identify_language(input=message[:1000])
-        other = HINGLISH if found.script_code == "Latn" else "the language of the customer"
-        languages[chat_id] = LANGUAGES.get((found.language_code, found.script_code), other)
+        languages[chat_id] = describe_language(found.language_code, found.script_code)
     return languages.get(chat_id, "English")
+
+
+def describe_language(code: str | None, script: str | None) -> str:
+    """How to write the answer, in words that Sarvam follows."""
+    name = LANGUAGES.get(code or "")
+    if name is None:
+        return "the language of the customer"
+    if name == "English":
+        return name
+    if script != "Latn":
+        return (
+            f"{name}, in {name} script. Keep the English words the customer mixes in, such as account"
+        )
+    if name == "Hindi":
+        return "a natural mix of Hindi and English, written in English letters"
+    # Sarvam sometimes takes Hindi in English letters for Gujarati or Punjabi.
+    return f"Hindi or {name}, whichever the latest message is in, written in English letters"
 
 
 def choose_tool(customer: Customer, messages: list[dict[str, Any]], first: bool) -> Any:
@@ -347,12 +386,23 @@ def run_tool(turn: Turn, name: str, arguments: str) -> str:
         return "Problem: there is no such tool"
     run, given = TOOLS[name]
     try:
-        return run(turn, given.model_validate_json(arguments or "{}"))
+        result = run(turn, given.model_validate_json(arguments or "{}"))
+        note_outage(turn.customer, name)
+        return result
     except ValidationError as error:
         fields = sorted({str(e["loc"][0]) for e in error.errors() if e["loc"]})
         return f"Problem: missing or not valid: {', '.join(fields)}"
     except HTTPException as error:
+        note_outage(turn.customer, name, error)
         return f"Problem: {error.detail}"
+
+
+def note_outage(customer: Customer, check: str, error: HTTPException | None = None) -> None:
+    """Remember that a check failed because the service was down, or that it works again."""
+    if error and error.status_code == 502:
+        outages[customer.chat_id] = check
+    elif outages.get(customer.chat_id) == check:
+        del outages[customer.chat_id]
 
 
 WAITING = "sent. If the customer now gives 6 digits, that is this OTP: call {}"

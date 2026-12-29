@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { isDemo } from './api'
 import Chat from './Chat'
 import Dashboard from './Dashboard'
 import Home from './Home'
@@ -16,6 +17,7 @@ export default function App() {
   // The account number, or '' if Asha did not say it. Kept in this tab, so that a reload is safe.
   const [account, setAccount] = useState(() => sessionStorage.getItem(SAVED))
   const [payments, setPayments] = useState(SAMPLE_PAYMENTS)
+  const [demo, setDemo] = useState(false)
   const inChat = page === CHAT
   const inAccount = page === ACCOUNT && account !== null
 
@@ -31,6 +33,10 @@ export default function App() {
     }
     addEventListener('hashchange', change)
     return () => removeEventListener('hashchange', change)
+  }, [])
+
+  useEffect(() => {
+    isDemo().then(setDemo, () => {})
   }, [])
 
   function open(how: 'talk' | 'type') {
@@ -53,9 +59,10 @@ export default function App() {
           onAsk={open}
         />
       )}
-      {!inChat && !inAccount && <Home hasAccount={account !== null} onOpen={open} />}
+      {!inChat && !inAccount && <Home demo={demo} hasAccount={account !== null} onOpen={open} />}
       {start && (
         <Chat
+          demo={demo}
           visible={inChat}
           startTalking={start === 'talk'}
           hasAccount={account !== null}
